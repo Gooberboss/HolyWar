@@ -1,0 +1,1522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>⚔️ Holy War</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+:root {
+  --gold: #f0c040;
+  --red: #e74c3c;
+  --green: #27ae60;
+  --blue: #3498db;
+  --purple: #9b59b6;
+  --dark: #1a1a2e;
+  --darker: #0f0f1a;
+  --card: rgba(255,255,255,0.05);
+  --glow: rgba(240,192,64,0.3);
+}
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, sans-serif;
+  background: var(--darker);
+  color: #fff;
+  min-height: 100vh;
+  min-height: -webkit-fill-available;
+  overflow-x: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+button { touch-action: manipulation; }
+
+/* Animated background */
+.bg-particles {
+  position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+  background: radial-gradient(ellipse at 50% 0%, #16213e 0%, var(--darker) 70%);
+  z-index: 0;
+}
+.bg-particles::before {
+  content: ''; position: absolute; inset: 0;
+  background-image:
+    radial-gradient(1px 1px at 10% 20%, rgba(255,255,255,0.4) 0%, transparent 100%),
+    radial-gradient(1px 1px at 30% 60%, rgba(255,255,255,0.3) 0%, transparent 100%),
+    radial-gradient(1px 1px at 50% 30%, rgba(255,255,255,0.5) 0%, transparent 100%),
+    radial-gradient(1px 1px at 70% 80%, rgba(255,255,255,0.3) 0%, transparent 100%),
+    radial-gradient(1px 1px at 90% 40%, rgba(255,255,255,0.4) 0%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 20% 90%, rgba(255,255,255,0.5) 0%, transparent 100%),
+    radial-gradient(1px 1px at 80% 10%, rgba(255,255,255,0.3) 0%, transparent 100%);
+  animation: twinkle 8s ease-in-out infinite alternate;
+}
+@keyframes twinkle { from { opacity: 0.7; } to { opacity: 1; } }
+
+/* Screen management */
+.screen {
+  display: none; position: relative; z-index: 1;
+  min-height: 100vh; min-height: -webkit-fill-available;
+  padding: 20px; padding-top: env(safe-area-inset-top, 20px);
+  padding-bottom: env(safe-area-inset-bottom, 20px);
+  animation: fadeIn 0.3s ease;
+}
+.screen.active { display: flex; flex-direction: column; }
+
+/* Title Screen */
+#title-screen { align-items: center; justify-content: center; text-align: center; gap: 20px; }
+.title-icon { font-size: 80px; animation: glow 2s ease infinite; }
+.title-text { font-size: 32px; font-weight: 800; letter-spacing: 2px; text-shadow: 0 0 20px var(--glow); }
+.title-subtitle { font-size: 14px; color: #aaa; font-style: italic; max-width: 280px; line-height: 1.6; }
+.title-verse {
+  font-size: 12px; color: #888; max-width: 300px; line-height: 1.5;
+  margin: 10px 0; padding: 12px; border-left: 2px solid var(--gold);
+  background: var(--card); border-radius: 0 8px 8px 0;
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, var(--gold), #e6a800);
+  color: #1a1a2e; font-weight: 700; font-size: 16px;
+  padding: 16px 40px; border: none; border-radius: 50px;
+  cursor: pointer; letter-spacing: 1px;
+  box-shadow: 0 4px 20px rgba(240,192,64,0.4);
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+.btn-primary:active { transform: scale(0.95); box-shadow: 0 2px 10px rgba(240,192,64,0.3); }
+.btn-secondary {
+  background: linear-gradient(135deg, #374151, #1f2937);
+  color: #fff; font-weight: 600; font-size: 14px;
+  padding: 14px 30px; border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 50px; cursor: pointer;
+  transition: transform 0.15s;
+}
+.btn-secondary:active { transform: scale(0.95); }
+
+/* HUD */
+#hud {
+  position: fixed; top: 0; left: 0; right: 0;
+  padding: 12px 16px; padding-top: calc(env(safe-area-inset-top, 12px) + 8px);
+  background: linear-gradient(180deg, rgba(15,15,26,0.95) 0%, transparent 100%);
+  z-index: 100; display: none;
+}
+#hud.visible { display: block; }
+.hud-row { display: flex; justify-content: space-between; align-items: center; gap: 4px; flex-wrap: wrap; }
+.hud-stat {
+  display: flex; align-items: center; gap: 4px;
+  font-size: 12px; font-weight: 600;
+  background: var(--card); padding: 4px 8px; border-radius: 20px;
+  backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.08);
+}
+
+.hp-bar-container {
+  width: 100%; height: 6px; background: rgba(255,255,255,0.1);
+  border-radius: 3px; margin-top: 8px; overflow: hidden;
+}
+.hp-bar {
+  height: 100%; background: linear-gradient(90deg, var(--red), #ff6b6b);
+  border-radius: 3px; transition: width 0.4s ease;
+}
+.xp-bar-container {
+  width: 100%; height: 3px; background: rgba(255,255,255,0.05);
+  border-radius: 2px; margin-top: 4px; overflow: hidden;
+}
+.xp-bar {
+  height: 100%; background: linear-gradient(90deg, var(--blue), var(--purple));
+  border-radius: 2px; transition: width 0.4s ease;
+}
+
+/* Battle Screen */
+#battle-screen { justify-content: space-between; padding-top: 80px; }
+.enemy-section { text-align: center; padding: 20px 0; position: relative; }
+.enemy-sprite {
+  font-size: 72px; display: inline-block;
+  filter: drop-shadow(0 0 15px rgba(255,0,0,0.3));
+  transition: transform 0.2s, opacity 0.5s;
+}
+.enemy-sprite.hit { animation: enemyHit 0.4s ease; }
+.enemy-sprite.dead { animation: enemyDead 0.8s ease forwards; }
+.enemy-name { font-size: 18px; font-weight: 700; margin-top: 8px; }
+.enemy-title { font-size: 11px; color: #aaa; text-transform: uppercase; letter-spacing: 2px; }
+
+.enemy-hp-bar {
+  width: 200px; height: 8px; background: rgba(255,255,255,0.1);
+  border-radius: 4px; margin: 12px auto 0; overflow: hidden;
+  border: 1px solid rgba(255,255,255,0.1);
+}
+.enemy-hp-fill {
+  height: 100%; background: linear-gradient(90deg, #ff4444, #ff6b6b);
+  border-radius: 4px; transition: width 0.4s ease;
+}
+.enemy-level { font-size: 11px; color: #888; margin-top: 4px; }
+
+/* Battle log */
+.battle-log {
+  background: var(--card); border-radius: 12px; padding: 12px 16px;
+  min-height: 80px; max-height: 120px; overflow-y: auto;
+  border: 1px solid rgba(255,255,255,0.05);
+  backdrop-filter: blur(10px); margin: 12px 0;
+  scroll-behavior: smooth;
+}
+.log-entry { font-size: 12px; color: #ccc; padding: 3px 0; line-height: 1.4; }
+.log-entry.damage { color: #ff6b6b; }
+.log-entry.heal { color: #6bff6b; }
+.log-entry.info { color: var(--gold); }
+.log-entry.dodge { color: var(--blue); }
+
+/* Action buttons */
+.action-grid {
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 10px; padding: 10px 0;
+  padding-bottom: calc(env(safe-area-inset-bottom, 10px) + 10px);
+}
+.action-btn {
+  background: linear-gradient(135deg, rgba(255,255,255,0.08), rgba(255,255,255,0.03));
+  border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 16px; padding: 16px 12px;
+  color: #fff; font-size: 14px; font-weight: 600;
+  cursor: pointer; text-align: center;
+  backdrop-filter: blur(10px);
+  transition: transform 0.1s, background 0.2s, border-color 0.2s;
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+}
+.action-btn:active { transform: scale(0.93); background: rgba(255,255,255,0.12); }
+.action-btn .icon { font-size: 24px; }
+.action-btn .label { font-size: 11px; color: #aaa; }
+.action-btn.strike { border-color: rgba(231,76,60,0.4); }
+.action-btn.strike:active { border-color: var(--red); box-shadow: 0 0 20px rgba(231,76,60,0.3); }
+.action-btn.heal { border-color: rgba(39,174,96,0.4); }
+.action-btn.heal:active { border-color: var(--green); box-shadow: 0 0 20px rgba(39,174,96,0.3); }
+.action-btn.dodge { border-color: rgba(52,152,219,0.4); }
+.action-btn.dodge:active { border-color: var(--blue); box-shadow: 0 0 20px rgba(52,152,219,0.3); }
+.action-btn.skill { border-color: rgba(155,89,182,0.4); }
+.action-btn.skill:active { border-color: var(--purple); box-shadow: 0 0 20px rgba(155,89,182,0.3); }
+.action-btn:disabled { opacity: 0.4; pointer-events: none; }
+
+/* Combo & floating damage */
+.combo-display {
+  position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  font-size: 48px; font-weight: 900; color: var(--gold);
+  text-shadow: 0 0 30px var(--glow); pointer-events: none;
+  opacity: 0; z-index: 50;
+}
+.combo-display.show { animation: comboFlash 1s ease forwards; }
+.float-dmg {
+  position: absolute; font-weight: 900; font-size: 24px;
+  pointer-events: none; z-index: 50;
+  animation: floatUp 1.2s ease forwards;
+}
+
+/* Level up screen */
+#levelup-screen { align-items: center; justify-content: center; text-align: center; gap: 16px; }
+.levelup-title { font-size: 28px; font-weight: 800; color: var(--gold); text-shadow: 0 0 20px var(--glow); }
+.blessing-grid { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 320px; }
+.blessing-card {
+  background: var(--card); border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 16px; padding: 16px 20px; cursor: pointer;
+  text-align: left; transition: transform 0.15s, border-color 0.2s;
+}
+.blessing-card:active { transform: scale(0.97); border-color: var(--gold); }
+.blessing-name { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
+.blessing-desc { font-size: 12px; color: #aaa; line-height: 1.4; }
+
+/* Death & Victory screens */
+#death-screen { align-items: center; justify-content: center; text-align: center; gap: 20px; }
+.death-icon { font-size: 80px; opacity: 0.8; }
+.death-title { font-size: 28px; font-weight: 800; color: var(--red); }
+.death-stats { font-size: 13px; color: #888; line-height: 2; }
+
+#victory-screen { align-items: center; justify-content: center; text-align: center; gap: 16px; }
+.victory-title { font-size: 28px; font-weight: 800; color: var(--gold); text-shadow: 0 0 20px var(--glow); }
+.loot-grid { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+.loot-item {
+  background: var(--card); border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 12px; padding: 12px 16px; text-align: center; min-width: 80px;
+}
+.loot-icon { font-size: 28px; }
+.loot-name { font-size: 11px; color: #aaa; margin-top: 4px; }
+
+/* Map/Region screen */
+#map-screen { padding-top: 80px; }
+.region-title { font-size: 20px; font-weight: 700; margin-bottom: 4px; }
+.region-desc { font-size: 12px; color: #888; margin-bottom: 20px; }
+.encounter-list { display: flex; flex-direction: column; gap: 10px; }
+.encounter-card {
+  background: var(--card); border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 14px; padding: 16px; cursor: pointer;
+  display: flex; align-items: center; gap: 14px;
+  transition: transform 0.15s, border-color 0.2s;
+  animation: slideUp 0.4s ease backwards;
+}
+.encounter-card:active { transform: scale(0.97); border-color: var(--gold); }
+.encounter-icon { font-size: 36px; }
+.encounter-info { flex: 1; }
+.encounter-name { font-size: 14px; font-weight: 600; }
+.encounter-detail { font-size: 11px; color: #888; margin-top: 2px; }
+.encounter-reward { font-size: 11px; color: var(--gold); margin-top: 2px; }
+
+/* Rest screen */
+#rest-screen { align-items: center; justify-content: center; text-align: center; gap: 16px; }
+.rest-options { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 300px; }
+.rest-btn {
+  background: var(--card); border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 14px; padding: 14px 20px; cursor: pointer;
+  color: #fff; font-size: 14px; font-weight: 600;
+  transition: transform 0.15s, border-color 0.2s;
+}
+.rest-btn:active { transform: scale(0.95); border-color: var(--gold); }
+
+/* Class selection */
+.class-grid { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 340px; }
+.class-card {
+  background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 16px; padding: 16px; text-align: left; cursor: pointer;
+  transition: transform 0.15s, border-color 0.2s;
+}
+.class-card:active { transform: scale(0.97); border-color: var(--gold); }
+
+/* Inventory */
+#inventory-btn {
+  position: fixed; bottom: 20px; right: 20px;
+  width: 50px; height: 50px; border-radius: 50%;
+  background: var(--card); border: 1px solid rgba(255,255,255,0.15);
+  display: none; align-items: center; justify-content: center;
+  font-size: 22px; cursor: pointer; z-index: 90;
+  backdrop-filter: blur(10px);
+}
+#inventory-btn.visible { display: flex; }
+
+.inventory-modal {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.8);
+  z-index: 1000; display: none; align-items: center; justify-content: center; padding: 20px;
+}
+.inventory-modal.show { display: flex; }
+.inventory-panel {
+  width: 100%; max-width: 360px; max-height: 80vh; overflow-y: auto;
+  background: #111827; border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 20px; padding: 20px;
+}
+.inventory-item {
+  background: rgba(255,255,255,0.05); border-radius: 12px;
+  padding: 12px; margin-top: 10px; font-size: 13px;
+}
+
+/* Loot popup */
+.loot-popup {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.85);
+  z-index: 2000; display: none; align-items: center; justify-content: center; padding: 20px;
+}
+.loot-popup.show { display: flex; }
+.loot-card {
+  width: 100%; max-width: 360px;
+  background: linear-gradient(135deg, #1f2937, #111827);
+  border-radius: 24px; padding: 24px;
+  border: 2px solid rgba(255,255,255,0.12); text-align: center;
+  animation: slideUp 0.3s ease;
+}
+.loot-big-name { font-size: 22px; font-weight: 900; margin-top: 10px; }
+.stat-line { margin-top: 8px; font-size: 14px; color: #ddd; }
+.rarity-common { color: #d1d5db; }
+.rarity-rare { color: #60a5fa; }
+.rarity-epic { color: #c084fc; }
+.rarity-legendary { color: #facc15; }
+
+/* Weather & quest panels */
+.weather-banner {
+  position: fixed; left: 12px; bottom: 12px; z-index: 95;
+  background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 999px; padding: 6px 12px; font-size: 11px; color: #ddd;
+  backdrop-filter: blur(8px);
+}
+.quest-panel {
+  background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 14px; padding: 14px; margin-bottom: 14px;
+}
+.story-box {
+  background: linear-gradient(135deg, rgba(240,192,64,0.12), rgba(255,255,255,0.03));
+  border: 1px solid rgba(240,192,64,0.2); border-radius: 14px;
+  padding: 14px; margin-bottom: 16px;
+}
+.version-badge {
+  position: fixed; bottom: 84px; right: 12px; z-index: 999;
+  background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.15);
+  padding: 4px 10px; border-radius: 999px; font-size: 11px; color: var(--gold);
+  backdrop-filter: blur(8px);
+}
+
+/* Endgame */
+.endgame-panel {
+  background: linear-gradient(135deg, rgba(155,89,182,0.18), rgba(0,0,0,0.2));
+  border: 1px solid rgba(155,89,182,0.35); border-radius: 18px;
+  padding: 18px; margin-top: 14px;
+}
+.portal-glow { animation: portalPulse 2s infinite; }
+
+/* Animations */
+@keyframes enemyHit {
+  0%,100% { transform: translateX(0) scale(1); }
+  25% { transform: translateX(-10px) scale(0.95); }
+  75% { transform: translateX(10px) scale(0.95); }
+}
+@keyframes enemyDead {
+  0% { transform: scale(1) rotate(0); opacity: 1; }
+  100% { transform: scale(0) rotate(180deg); opacity: 0; }
+}
+@keyframes floatUp {
+  0% { opacity: 1; transform: translateY(0) scale(1); }
+  100% { opacity: 0; transform: translateY(-60px) scale(1.5); }
+}
+@keyframes comboFlash {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.5); }
+  30% { opacity: 1; transform: translate(-50%, -50%) scale(1.2); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(2); }
+}
+@keyframes shake {
+  0%,100% { transform: translateX(0); }
+  20% { transform: translateX(-5px); }
+  40% { transform: translateX(5px); }
+  60% { transform: translateX(-3px); }
+  80% { transform: translateX(3px); }
+}
+@keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes slideUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes glow { 0%,100% { filter: drop-shadow(0 0 10px var(--glow)); } 50% { filter: drop-shadow(0 0 25px var(--glow)); } }
+@keyframes portalPulse { 0%,100% { box-shadow: 0 0 10px rgba(155,89,182,0.2); } 50% { box-shadow: 0 0 30px rgba(155,89,182,0.6); } }
+.shake { animation: shake 0.3s ease; }
+</style>
+</head>
+<body>
+<div class="bg-particles"></div>
+
+<!-- HUD -->
+<div id="hud">
+  <div class="hud-row">
+    <div class="hud-stat">❤️ <span id="hp-text">100</span></div>
+    <div class="hud-stat">⭐ <span id="level-text">1</span></div>
+    <div class="hud-stat">⚔️ <span id="atk-text">10</span></div>
+    <div class="hud-stat">🛡️ <span id="def-text">3</span></div>
+    <div class="hud-stat">🪙 <span id="gold-text">0</span></div>
+  </div>
+  <div class="hp-bar-container"><div class="hp-bar" id="hp-bar"></div></div>
+  <div class="xp-bar-container"><div class="xp-bar" id="xp-bar"></div></div>
+</div>
+
+<!-- Title Screen -->
+<div class="screen active" id="title-screen">
+  <div class="title-icon">⚔️</div>
+  <div class="title-text">HOLY WAR</div>
+  <div class="title-subtitle">~ Light Into the Nations ~</div>
+  <div class="title-verse">"Let your light shine before others, that they may see your good deeds and glorify your Father in heaven." — Matthew 5:16</div>
+  <p style="font-size:13px;color:#aaa;max-width:280px;text-align:center;line-height:1.5;">Travel through dangerous lands. Defeat enemies, rescue villagers, and bring light to every region.</p>
+  <button class="btn-primary" id="btn-start">⚔️ Begin Mission</button>
+  <button class="btn-primary" id="btn-continue" style="display:none;background:linear-gradient(135deg,#3498db,#2980b9);box-shadow:0 4px 20px rgba(52,152,219,0.4);margin-top:10px;">📖 Continue Journey</button>
+</div>
+
+<!-- Class Screen -->
+<div class="screen" id="class-screen">
+  <div style="font-size:48px;text-align:center;">✝️</div>
+  <div class="title-text" style="font-size:26px;text-align:center;margin:16px 0;">Choose Your Calling</div>
+  <div class="class-grid" style="align-self:center;">
+    <div class="class-card" data-class="missionary">
+      <div style="font-size:18px;font-weight:700;">🙏 Missionary</div>
+      <div style="font-size:12px;color:#aaa;margin-top:6px;">Balanced healing and support. +15 HP, +2 Heal charges.</div>
+    </div>
+    <div class="class-card" data-class="crusader">
+      <div style="font-size:18px;font-weight:700;">⚔️ Crusader</div>
+      <div style="font-size:12px;color:#aaa;margin-top:6px;">High attack and defense. +5 ATK, +3 DEF.</div>
+    </div>
+    <div class="class-card" data-class="prophet">
+      <div style="font-size:18px;font-weight:700;">✨ Prophet</div>
+      <div style="font-size:12px;color:#aaa;margin-top:6px;">Powerful holy skills. Skill damage x4.</div>
+    </div>
+  </div>
+</div>
+
+<div class="version-badge">v3.1</div>
+
+<!-- Map Screen -->
+<div class="screen" id="map-screen">
+  <div class="region-title" id="region-title"></div>
+  <div class="region-desc" id="region-desc"></div>
+  <div class="encounter-list" id="encounter-list"></div>
+</div>
+
+<!-- Battle Screen -->
+<div class="screen" id="battle-screen">
+  <div class="enemy-section">
+    <div class="enemy-sprite" id="enemy-sprite">👹</div>
+    <div class="enemy-name" id="enemy-name">Dark Imp</div>
+    <div class="enemy-title" id="enemy-title">Minion of Shadows</div>
+    <div class="enemy-hp-bar"><div class="enemy-hp-fill" id="enemy-hp-bar"></div></div>
+    <div class="enemy-level" id="enemy-level">Lv. 1</div>
+    <div class="combo-display" id="combo-display"></div>
+  </div>
+  <div class="battle-log" id="battle-log"></div>
+  <div class="action-grid">
+    <button class="action-btn strike" id="btn-strike"><span class="icon">⚔️</span>Strike<span class="label">Deal damage</span></button>
+    <button class="action-btn heal" id="btn-heal"><span class="icon">🙏</span>Heal<span class="label" id="heal-label">Restore HP</span></button>
+    <button class="action-btn dodge" id="btn-dodge"><span class="icon">💨</span>Dodge<span class="label">Evade next</span></button>
+    <button class="action-btn skill" id="btn-skill"><span class="icon">🌀</span>Skill<span class="label" id="skill-label">Holy Light</span></button>
+  </div>
+</div>
+
+<!-- Victory Screen -->
+<div class="screen" id="victory-screen">
+  <div class="victory-title">✨ Victory!</div>
+  <div id="victory-message" style="font-size:14px;color:#ccc;"></div>
+  <div class="loot-grid" id="loot-grid"></div>
+  <button class="btn-primary" id="btn-continue-map" style="margin-top:16px;">Continue Journey →</button>
+</div>
+
+<!-- Level Up Screen -->
+<div class="screen" id="levelup-screen">
+  <div class="levelup-title">✨ Ministry Growth!</div>
+  <p style="font-size:14px;color:#ccc;">Choose a blessing:</p>
+  <div class="blessing-grid" id="blessing-grid"></div>
+</div>
+
+<!-- Death Screen -->
+<div class="screen" id="death-screen">
+  <div class="death-icon">💀</div>
+  <div class="death-title">Fallen in Battle</div>
+  <div class="death-stats" id="death-stats"></div>
+  <button class="btn-primary" style="background:linear-gradient(135deg,var(--red),#c0392b);box-shadow:0 4px 20px rgba(231,76,60,0.4);" id="btn-revive">🕊️ Rise Again</button>
+</div>
+
+<!-- Rest Screen -->
+<div class="screen" id="rest-screen">
+  <div style="font-size:48px;">⛺</div>
+  <div style="font-size:20px;font-weight:700;margin-top:8px;">Safe Haven</div>
+  <p style="font-size:13px;color:#888;max-width:260px;margin-top:8px;">Rest and prepare for the journey ahead.</p>
+  <div class="rest-options" style="margin-top:16px;">
+    <button class="rest-btn" id="btn-rest-heal">🙏 Pray & Rest — Full HP restore</button>
+    <button class="rest-btn" id="btn-rest-shop">🏪 Merchant — Spend gold</button>
+    <button class="rest-btn" id="btn-rest-continue">➡️ Continue Journey</button>
+  </div>
+</div>
+
+<!-- Inventory Button & Modal -->
+<div id="inventory-btn">🎒</div>
+<div class="weather-banner" id="weather-banner">🌙 Calm Night</div>
+
+<div class="inventory-modal" id="inventory-modal">
+  <div class="inventory-panel">
+    <div style="font-size:22px;font-weight:800;">🎒 Inventory</div>
+    <div id="inventory-content" style="margin-top:14px;"></div>
+    <button class="btn-primary" style="margin-top:18px;width:100%;" id="close-inventory">Close</button>
+  </div>
+</div>
+
+<!-- Loot Popup -->
+<div class="loot-popup" id="loot-popup">
+  <div class="loot-card">
+    <div style="font-size:42px;" id="loot-emoji">🎁</div>
+    <div id="loot-rarity" class="loot-big-name">Rare Loot</div>
+    <div id="loot-name" class="loot-big-name">Knight Blade</div>
+    <div id="loot-stats" class="stat-line">+5 ATK</div>
+    <button class="btn-primary" id="loot-equip-btn" style="width:100%;margin-top:18px;">Equip Item</button>
+    <button class="btn-secondary" id="loot-skip-btn" style="width:100%;margin-top:10px;">Skip</button>
+  </div>
+</div>
+
+<script>
+// ===== GAME ENGINE =====
+const Game = {
+  // DOM helper
+  $(id) { return document.getElementById(id); },
+
+  // State
+  state: null,
+  currentEnemy: null,
+  battleActive: false,
+  pendingLevelUp: false,
+  victoryLock: false,
+
+  defaultState: {
+    hp: 100, maxHp: 100, atk: 10, def: 3, level: 1,
+    xp: 0, xpNeeded: 30, gold: 0, region: 0,
+    combo: 0, dodging: false, skillCooldown: 0,
+    healCharges: 3, maxHealCharges: 3,
+    kills: 0, blessings: [], relics: [], gear: [],
+    skillName: 'Holy Light', skillDmgMult: 2.5,
+    className: '', faith: 0, ascension: 0,
+    endlessTier: 1, endlessWins: 0, dodgeCounter: false
+  },
+
+  // Regions & Enemies
+  regions: [
+    { name: '🌲 The Dark Forest', desc: 'Shadows lurk between ancient trees.',
+      enemies: [
+        { name: 'Shadow Imp', sprite: '👹', title: 'Minion of Darkness', hp: 30, atk: 6, def: 1, xp: 12, gold: 5 },
+        { name: 'Cursed Wolf', sprite: '🐺', title: 'Corrupted Beast', hp: 45, atk: 8, def: 2, xp: 18, gold: 8 },
+        { name: 'Dark Archer', sprite: '🧝', title: 'Fallen Ranger', hp: 35, atk: 12, def: 1, xp: 20, gold: 10 },
+      ],
+      boss: { name: 'Forest Wraith', sprite: '👻', title: '⚠️ BOSS', hp: 100, atk: 14, def: 4, xp: 50, gold: 30 }
+    },
+    { name: '🏔️ The Cursed Mountains', desc: 'Frozen peaks hide ancient evils.',
+      enemies: [
+        { name: 'Ice Golem', sprite: '🧊', title: 'Frozen Sentinel', hp: 60, atk: 10, def: 5, xp: 25, gold: 12 },
+        { name: 'Harpy', sprite: '🦅', title: 'Screaming Terror', hp: 40, atk: 15, def: 2, xp: 22, gold: 10 },
+        { name: 'Stone Troll', sprite: '🗿', title: 'Mountain Dweller', hp: 80, atk: 12, def: 6, xp: 30, gold: 15 },
+      ],
+      boss: { name: 'Frost Dragon', sprite: '🐉', title: '⚠️ BOSS', hp: 160, atk: 18, def: 6, xp: 80, gold: 50 }
+    },
+    { name: '🌋 The Burning Wastes', desc: 'Fire and brimstone. Only the faithful survive.',
+      enemies: [
+        { name: 'Fire Elemental', sprite: '🔥', title: 'Living Flame', hp: 55, atk: 16, def: 3, xp: 30, gold: 14 },
+        { name: 'Demon Knight', sprite: '👿', title: 'Infernal Warrior', hp: 90, atk: 14, def: 7, xp: 35, gold: 18 },
+        { name: 'Lava Serpent', sprite: '🐍', title: 'Molten Beast', hp: 70, atk: 18, def: 4, xp: 32, gold: 16 },
+      ],
+      boss: { name: 'Abaddon', sprite: '😈', title: '⚠️ FINAL BOSS', hp: 250, atk: 22, def: 8, xp: 150, gold: 100 }
+    },
+
+    { name: '🌌 The Abyssal Kingdom', desc: 'A realm consumed by eternal darkness.',
+      enemies: [
+        { name: 'Void Reaper', sprite: '☠️', title: 'Soul Harvester', hp: 140, atk: 24, def: 7, xp: 65, gold: 40 },
+        { name: 'Nightmare Beast', sprite: '🕷️', title: 'Fear Incarnate', hp: 180, atk: 20, def: 8, xp: 70, gold: 45 },
+        { name: 'Fallen Seraph', sprite: '😇', title: 'Corrupted Angel', hp: 160, atk: 26, def: 6, xp: 75, gold: 50 },
+      ],
+      boss: { name: 'Lucifer', sprite: '👑', title: '⚠️ WORLD BOSS', hp: 420, atk: 32, def: 10, xp: 250, gold: 180 }
+    },
+    { name: '🪐 Celestial Rift', desc: 'Reality itself breaks apart here.',
+      enemies: [
+        { name: 'Astral Knight', sprite: '🛡️', title: 'Guardian of the Rift', hp: 200, atk: 30, def: 10, xp: 90, gold: 60 },
+        { name: 'Cosmic Horror', sprite: '👁️', title: 'Beyond Understanding', hp: 240, atk: 28, def: 9, xp: 100, gold: 70 },
+        { name: 'Star Devourer', sprite: '🌠', title: 'Consumer of Worlds', hp: 260, atk: 34, def: 11, xp: 110, gold: 75 },
+      ],
+      boss: { name: 'The Ancient One', sprite: '🐙', title: '⚠️ COSMIC ENTITY', hp: 650, atk: 40, def: 14, xp: 500, gold: 300 }
+    },
+    { name: '🏛️ The Fallen Temple', desc: 'An ancient temple corrupted by forbidden rituals.',
+      enemies: [
+        { name: 'Temple Guardian', sprite: '🗿', title: 'Stone Watcher', hp: 280, atk: 32, def: 14, xp: 120, gold: 80 },
+        { name: 'Blood Priest', sprite: '🧛', title: 'Heretic Cultist', hp: 220, atk: 38, def: 8, xp: 130, gold: 85 },
+        { name: 'Bone Colossus', sprite: '💀', title: 'Undead Titan', hp: 350, atk: 28, def: 16, xp: 140, gold: 90 },
+        { name: 'Shadow Assassin', sprite: '🥷', title: 'Silent Death', hp: 180, atk: 44, def: 5, xp: 125, gold: 95 },
+      ],
+      boss: { name: 'Baal, The Defiler', sprite: '🐂', title: '⚠️ TEMPLE LORD', hp: 800, atk: 45, def: 16, xp: 600, gold: 400 }
+    },
+    { name: '🌊 The Drowned Depths', desc: 'Sunken ruins where leviathans sleep.',
+      enemies: [
+        { name: 'Drowned Knight', sprite: '🧟', title: 'Waterlogged Warrior', hp: 300, atk: 35, def: 12, xp: 150, gold: 100 },
+        { name: 'Abyssal Siren', sprite: '🧜', title: 'Voice of Madness', hp: 250, atk: 42, def: 9, xp: 160, gold: 110 },
+        { name: 'Kraken Spawn', sprite: '🦑', title: 'Tentacled Horror', hp: 380, atk: 36, def: 15, xp: 170, gold: 115 },
+        { name: 'Coral Golem', sprite: '🪸', title: 'Living Reef', hp: 420, atk: 30, def: 20, xp: 155, gold: 105 },
+      ],
+      boss: { name: 'Leviathan', sprite: '🐋', title: '⚠️ ABYSSAL TITAN', hp: 1200, atk: 52, def: 18, xp: 800, gold: 550 }
+    },
+    { name: '⚡ The Throne of Heaven', desc: 'The final ascent. Only the worthy may enter.',
+      enemies: [
+        { name: 'Seraph Sentinel', sprite: '👼', title: 'Heavenly Guard', hp: 400, atk: 40, def: 18, xp: 200, gold: 130 },
+        { name: 'Throne Warden', sprite: '⚔️', title: 'Eternal Protector', hp: 450, atk: 44, def: 20, xp: 220, gold: 140 },
+        { name: 'Cherubim', sprite: '🦁', title: 'Four-Faced Beast', hp: 380, atk: 48, def: 14, xp: 210, gold: 135 },
+        { name: 'Ophanim', sprite: '☀️', title: 'Wheel of Eyes', hp: 500, atk: 38, def: 22, xp: 230, gold: 150 },
+      ],
+      boss: { name: 'Metatron', sprite: '👁️', title: '⚠️ SUPREME CELESTIAL', hp: 2000, atk: 60, def: 24, xp: 1200, gold: 800 }
+    }
+  ],
+
+  blessings: [
+    { name: '❤️ Heart of Faith', desc: '+25 Max HP & full heal', apply(s) { s.maxHp += 25; s.hp = s.maxHp; }},
+    { name: '⚔️ Sword of Spirit', desc: '+4 Attack power', apply(s) { s.atk += 4; }},
+    { name: '🛡️ Shield of Grace', desc: '+3 Defense', apply(s) { s.def += 3; }},
+    { name: '🙏 Gift of Healing', desc: '+2 Heal charges', apply(s) { s.maxHealCharges += 2; s.healCharges = s.maxHealCharges; }},
+    { name: '🌀 Power of Prayer', desc: 'Skill damage +50%', apply(s) { s.skillDmgMult += 0.5; }},
+    { name: '💨 Wings of Angels', desc: 'Dodge counters for 50% ATK', apply(s) { s.dodgeCounter = true; }},
+    { name: '🔥 Holy Fire', desc: '+6 ATK, burn chance increased', apply(s) { s.atk += 6; }},
+    { name: '💎 Diamond Skin', desc: '+5 DEF, +10 Max HP', apply(s) { s.def += 5; s.maxHp += 10; s.hp += 10; }},
+    { name: '⚡ Divine Speed', desc: 'Skill cooldown reduced by 1', apply(s) { s.skillCooldown = Math.max(0, s.skillCooldown - 1); }},
+    { name: '🌟 Radiant Aura', desc: '+3 ATK, +3 DEF, +15 HP', apply(s) { s.atk += 3; s.def += 3; s.maxHp += 15; s.hp += 15; }},
+    { name: '📖 Wisdom of Solomon', desc: '+30% XP from next level', apply(s) { s.xp += Math.floor(s.xpNeeded * 0.3); }},
+    { name: '🪙 Midas Touch', desc: '+50 Gold', apply(s) { s.gold += 50; }},
+  ],
+
+  lootTable: [
+    // Common (early game)
+    { name: 'Rusty Sword', rarity: 'common', atk: 2, def: 0, emoji: '🗡️' },
+    { name: 'Pilgrim Armor', rarity: 'common', atk: 0, def: 3, emoji: '🛡️' },
+    { name: 'Wooden Shield', rarity: 'common', atk: 0, def: 2, emoji: '🪵' },
+    { name: 'Traveler Boots', rarity: 'common', atk: 1, def: 1, emoji: '👢' },
+    { name: 'Iron Dagger', rarity: 'common', atk: 3, def: 0, emoji: '🔪' },
+    { name: 'Leather Vest', rarity: 'common', atk: 0, def: 4, emoji: '🧥' },
+    { name: 'Prayer Beads', rarity: 'common', atk: 1, def: 2, emoji: '📿' },
+    // Rare (mid game)
+    { name: 'Knight Blade', rarity: 'rare', atk: 6, def: 1, emoji: '⚔️' },
+    { name: 'Holy Armor', rarity: 'rare', atk: 1, def: 6, emoji: '🛡️' },
+    { name: 'Flame Sword', rarity: 'rare', atk: 8, def: 0, emoji: '🔥' },
+    { name: 'Frost Shield', rarity: 'rare', atk: 0, def: 8, emoji: '🧊' },
+    { name: 'Shadow Cloak', rarity: 'rare', atk: 4, def: 5, emoji: '🌑' },
+    { name: 'Blessed Mace', rarity: 'rare', atk: 7, def: 2, emoji: '🔨' },
+    { name: 'Chainmail of Light', rarity: 'rare', atk: 2, def: 7, emoji: '✝️' },
+    { name: 'Serpent Fang', rarity: 'rare', atk: 9, def: 0, emoji: '🐍' },
+    { name: 'Guardian Helm', rarity: 'rare', atk: 1, def: 9, emoji: '⛑️' },
+    // Epic (late game)
+    { name: 'Angel Wing Blade', rarity: 'epic', atk: 14, def: 4, emoji: '😇' },
+    { name: 'Seraph Robe', rarity: 'epic', atk: 4, def: 12, emoji: '✨' },
+    { name: 'Dragonbone Axe', rarity: 'epic', atk: 16, def: 2, emoji: '🪓' },
+    { name: 'Abyssal Plate', rarity: 'epic', atk: 3, def: 15, emoji: '🦑' },
+    { name: 'Stormcaller Staff', rarity: 'epic', atk: 18, def: 0, emoji: '⚡' },
+    { name: 'Titan Gauntlets', rarity: 'epic', atk: 10, def: 10, emoji: '🤜' },
+    { name: 'Phoenix Feather Cape', rarity: 'epic', atk: 6, def: 14, emoji: '🦅' },
+    { name: 'Void Shard Dagger', rarity: 'epic', atk: 20, def: 0, emoji: '🌀' },
+    { name: 'Celestial Buckler', rarity: 'epic', atk: 2, def: 18, emoji: '🌟' },
+    // Legendary (endgame)
+    { name: 'Sword of Revelation', rarity: 'legendary', atk: 22, def: 8, emoji: '👑' },
+    { name: 'Throne Mail', rarity: 'legendary', atk: 8, def: 20, emoji: '🌟' },
+    { name: 'Voidreaper', rarity: 'legendary', atk: 35, def: 8, emoji: '🌌' },
+    { name: 'Ark of the Covenant', rarity: 'legendary', atk: 28, def: 28, emoji: '📦' },
+    { name: 'Spear of Longinus', rarity: 'legendary', atk: 40, def: 5, emoji: '🔱' },
+    { name: 'Crown of Thorns', rarity: 'legendary', atk: 15, def: 35, emoji: '👑' },
+    { name: 'Leviathan Scale', rarity: 'legendary', atk: 12, def: 40, emoji: '🐋' },
+    { name: 'Metatron Cube', rarity: 'legendary', atk: 30, def: 30, emoji: '🔮' },
+    { name: 'Blade of Armageddon', rarity: 'legendary', atk: 50, def: 0, emoji: '☄️' },
+  ],
+
+  weatherStates: ['🌧️ Heavy Rain', '☀️ Blazing Sun', '🌫️ Holy Mist', '🌙 Calm Night'],
+
+  randomEvents: [
+    { title: '📖 Scripture Shrine', text: 'You discover a glowing scripture shrine.', apply(s) { s.hp = Math.min(s.maxHp, s.hp + 25); s.xp += 10; }},
+    { title: '🧍 Lost Traveler', text: 'A traveler rewards your kindness.', apply(s) { s.gold += 10; }},
+    { title: '✨ Angelic Presence', text: 'A peaceful light strengthens you.', apply(s) { s.atk += 1; s.def += 1; }},
+    { title: '🕊️ Dove of Peace', text: 'A white dove lands on your shoulder, filling you with calm.', apply(s) { s.hp = s.maxHp; s.faith += 5; }},
+    { title: '💎 Hidden Treasure', text: 'You find a chest buried beneath old ruins.', apply(s) { s.gold += 25; s.xp += 15; }},
+    { title: '🧙 Wandering Sage', text: 'A wise sage shares ancient knowledge with you.', apply(s) { s.skillDmgMult += 0.2; s.xp += 20; }},
+    { title: '⚒️ Blacksmith Camp', text: 'A traveling blacksmith sharpens your weapon.', apply(s) { s.atk += 2; }},
+    { title: '🏥 Field Medic', text: 'A healer tends to your wounds and blesses you.', apply(s) { s.maxHp += 10; s.hp = s.maxHp; }},
+    { title: '🌈 Rainbow Bridge', text: 'You cross a shimmering bridge between realms.', apply(s) { s.faith += 10; s.gold += 15; }},
+    { title: '🗝️ Ancient Key', text: 'You find a mysterious key that pulses with energy.', apply(s) { s.def += 2; s.xp += 25; }},
+  ],
+
+  storyScenes: [
+    { title: '🔥 The Village Burns', text: 'Dark forces attack a nearby village. You rush to help and save the survivors.' },
+    { title: '⛪ Forgotten Cathedral', text: 'You discover a ruined cathedral glowing with ancient light. Its power restores you.' },
+    { title: '👁️ Prophecy of the End', text: 'A prophet warns that greater evil is awakening in the depths below.' },
+    { title: '🌊 The Great Flood', text: 'Waters rise around you. You lead refugees to higher ground through faith alone.' },
+    { title: '⚡ The Lightning Sermon', text: 'Thunder cracks as divine words echo across the battlefield, scattering lesser demons.' },
+    { title: '🗡️ The Fallen Knight', text: 'You find a dying knight who entrusts you with his final mission and his blade.' },
+    { title: '🌙 Night of Whispers', text: 'Shadows speak your name. You resist their temptation and grow stronger.' },
+    { title: '🏰 The Siege', text: 'A fortress of light is under siege. You join the defenders and turn the tide.' },
+  ],
+
+  // ===== CORE SYSTEMS =====
+  init() {
+    this.state = { ...this.defaultState };
+    const hasSave = this.loadGame();
+    if (hasSave) {
+      this.$('btn-continue').style.display = 'block';
+    }
+    this.updateHUD();
+    this.bindEvents();
+    this.rotateWeather();
+  },
+
+  // Save/Load
+  saveGame() {
+    try { localStorage.setItem('missionquest_v3', JSON.stringify(this.state)); } catch(e) {}
+  },
+  loadGame() {
+    try {
+      const s = localStorage.getItem('missionquest_v3');
+      if (s) { this.state = { ...this.defaultState, ...JSON.parse(s) }; return true; }
+    } catch(e) {}
+    return false;
+  },
+
+  // Screen management
+  showScreen(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    const target = this.$(id);
+    if (!target) return;
+    target.classList.add('active');
+    const showHud = ['battle-screen', 'map-screen', 'rest-screen'].includes(id);
+    this.$('hud').classList.toggle('visible', showHud);
+    this.$('inventory-btn').classList.toggle('visible', showHud);
+  },
+
+  // HUD
+  updateHUD() {
+    const s = this.state;
+    this.$('hp-text').textContent = Math.floor(s.hp);
+    this.$('level-text').textContent = s.level;
+    this.$('atk-text').textContent = s.atk;
+    this.$('def-text').textContent = s.def;
+    this.$('gold-text').textContent = s.gold;
+    this.$('hp-bar').style.width = Math.max(0, (s.hp / s.maxHp) * 100) + '%';
+    this.$('xp-bar').style.width = Math.max(0, (s.xp / s.xpNeeded) * 100) + '%';
+  },
+
+  // Audio
+  playTone(freq = 440, duration = 0.08) {
+    try {
+      const ctx = window._audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      window._audioCtx = ctx;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = freq;
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      gain.gain.value = 0.03;
+      osc.start();
+      osc.stop(ctx.currentTime + duration);
+    } catch(e) {}
+  },
+
+  vibrate(pattern) {
+    if (navigator.vibrate) navigator.vibrate(pattern);
+  },
+
+  rotateWeather() {
+    const w = this.weatherStates[Math.floor(Math.random() * this.weatherStates.length)];
+    this.$('weather-banner').textContent = w;
+  },
+
+  // ===== BATTLE SYSTEM =====
+  startBattle(enemy) {
+    this.currentEnemy = { ...enemy, currentHp: enemy.hp, maxHp: enemy.hp };
+    this.battleActive = true;
+    this.victoryLock = false;
+    this.state.combo = 0;
+    this.state.dodging = false;
+    this.state.healCharges = this.state.maxHealCharges;
+    this.state.skillCooldown = 0;
+
+    this.$('enemy-sprite').textContent = enemy.sprite;
+    this.$('enemy-sprite').className = 'enemy-sprite';
+    this.$('enemy-name').textContent = enemy.name;
+    this.$('enemy-title').textContent = enemy.title;
+    this.$('enemy-level').textContent = `Lv. ${Math.max(1, this.state.level + Math.floor(Math.random() * 3) - 1)}`;
+    this.updateEnemyHP();
+    this.clearLog();
+    this.addLog(`${enemy.name} appears!`, 'info');
+    if (enemy.title && enemy.title.includes('BOSS')) {
+      this.addLog('⚠️ A powerful presence...', 'damage');
+      this.vibrate([100, 50, 100, 50, 200]);
+    }
+    this.updateActionButtons();
+    this.showScreen('battle-screen');
+  },
+
+  updateEnemyHP() {
+    if (!this.currentEnemy) return;
+    const hp = Math.max(0, this.currentEnemy.currentHp);
+    this.currentEnemy.currentHp = hp;
+    const pct = (hp / this.currentEnemy.maxHp) * 100;
+    this.$('enemy-hp-bar').style.width = Math.max(0, pct) + '%';
+  },
+
+  updateActionButtons() {
+    this.$('heal-label').textContent = `${this.state.healCharges} left`;
+    this.$('btn-heal').disabled = this.state.healCharges <= 0;
+    const cd = this.state.skillCooldown;
+    this.$('skill-label').textContent = cd > 0 ? `${cd} turns` : this.state.skillName;
+    this.$('btn-skill').disabled = cd > 0;
+  },
+
+  clearLog() { this.$('battle-log').innerHTML = ''; },
+  addLog(msg, type = '') {
+    const el = document.createElement('div');
+    el.className = 'log-entry ' + type;
+    el.textContent = msg;
+    const log = this.$('battle-log');
+    log.appendChild(el);
+    log.scrollTop = log.scrollHeight;
+  },
+
+  showFloatDmg(text, color, x = 50, y = 30) {
+    const el = document.createElement('div');
+    el.className = 'float-dmg';
+    el.textContent = text;
+    el.style.color = color;
+    el.style.left = x + '%';
+    el.style.top = y + '%';
+    this.$('battle-screen').appendChild(el);
+    setTimeout(() => el.remove(), 1200);
+  },
+
+  showCombo(num) {
+    const el = this.$('combo-display');
+    el.textContent = `${num}x COMBO!`;
+    el.className = 'combo-display show';
+    setTimeout(() => el.className = 'combo-display', 1000);
+  },
+
+  // Damage application with death check
+  dealDamageToEnemy(dmg) {
+    if (!this.battleActive || !this.currentEnemy) return true;
+    this.currentEnemy.currentHp -= dmg;
+    if (this.currentEnemy.currentHp <= 0) this.currentEnemy.currentHp = 0;
+    this.updateEnemyHP();
+    if (this.currentEnemy.currentHp <= 0) {
+      this.enemyDefeated();
+      return true; // enemy died
+    }
+    return false;
+  },
+
+  playerAttack() {
+    if (!this.battleActive || !this.currentEnemy) return;
+    this.state.combo++;
+    const crit = Math.random() < 0.15;
+    const comboBonus = 1 + (this.state.combo * 0.1);
+    let dmg = Math.max(1, Math.floor((this.state.atk * comboBonus - this.currentEnemy.def * 0.5) * (crit ? 2 : 1)));
+    dmg = Math.floor(dmg * (0.9 + Math.random() * 0.2));
+
+    this.$('enemy-sprite').classList.add('hit');
+    setTimeout(() => this.$('enemy-sprite').classList.remove('hit'), 400);
+
+    const critText = crit ? ' 💥CRIT!' : '';
+    this.addLog(`You strike for ${dmg} damage!${critText}`, 'damage');
+    this.showFloatDmg(crit ? `${dmg}!` : dmg, crit ? '#ffff00' : '#ff6b6b');
+    if (this.state.combo >= 3) this.showCombo(this.state.combo);
+    this.playTone(220, 0.06);
+    this.vibrate(crit ? [50, 30, 50] : [30]);
+
+    if (this.dealDamageToEnemy(dmg)) return;
+
+    // Burn proc
+    if (Math.random() < 0.15) {
+      const burn = 3 + Math.floor(this.state.level / 2);
+      this.addLog(`🔥 Burn deals ${burn} damage!`, 'damage');
+      if (this.dealDamageToEnemy(burn)) return;
+    }
+
+    this.state.skillCooldown = Math.max(0, this.state.skillCooldown - 1);
+    this.updateActionButtons();
+    setTimeout(() => this.enemyTurn(), 600);
+  },
+
+  playerHeal() {
+    if (!this.battleActive || this.state.healCharges <= 0) return;
+    this.state.healCharges--;
+    this.state.combo = 0;
+    const healAmt = Math.floor(this.state.maxHp * 0.35);
+    this.state.hp = Math.min(this.state.maxHp, this.state.hp + healAmt);
+    this.addLog(`🙏 You pray and heal ${healAmt} HP!`, 'heal');
+    this.showFloatDmg(`+${healAmt}`, '#6bff6b', 50, 70);
+    this.vibrate([20, 20, 20]);
+    this.updateHUD();
+    this.updateActionButtons();
+    setTimeout(() => this.enemyTurn(), 600);
+  },
+
+  playerDodge() {
+    if (!this.battleActive) return;
+    this.state.dodging = true;
+    this.state.combo = 0;
+    this.addLog('💨 You prepare to dodge...', 'dodge');
+    this.state.skillCooldown = Math.max(0, this.state.skillCooldown - 1);
+    this.updateActionButtons();
+    setTimeout(() => this.enemyTurn(), 600);
+  },
+
+  playerSkill() {
+    if (!this.battleActive || !this.currentEnemy || this.state.skillCooldown > 0) return;
+    this.state.combo++;
+    const dmg = Math.floor(this.state.atk * this.state.skillDmgMult);
+    this.state.skillCooldown = 3;
+
+    this.$('enemy-sprite').classList.add('hit');
+    setTimeout(() => this.$('enemy-sprite').classList.remove('hit'), 400);
+    document.body.classList.add('shake');
+    setTimeout(() => document.body.classList.remove('shake'), 300);
+
+    this.addLog(`🌀 ${this.state.skillName}! ${dmg} holy damage!`, 'info');
+    this.showFloatDmg(`✨${dmg}`, '#f0c040');
+    this.vibrate([50, 30, 80]);
+    this.updateActionButtons();
+
+    if (this.dealDamageToEnemy(dmg)) return;
+    setTimeout(() => this.enemyTurn(), 600);
+  },
+
+  enemyTurn() {
+    if (!this.battleActive || !this.currentEnemy) return;
+
+    // Boss rage mechanic (all bosses get stronger at low HP)
+    if (this.currentEnemy.currentHp < this.currentEnemy.maxHp * 0.3) {
+      this.currentEnemy.atk += 1;
+    }
+
+    // === BOSS SPECIAL ATTACKS ===
+    const bossName = this.currentEnemy.name;
+
+    // Lucifer - Hellfire
+    if (bossName === 'Lucifer' && Math.random() < 0.25) {
+      const fire = 12 + Math.floor(this.state.level / 2);
+      this.state.hp -= fire;
+      this.addLog('🔥 Lucifer casts Hellfire!', 'damage');
+      this.showFloatDmg(fire, '#ff5500', 50, 68);
+    }
+    // Lucifer - Dark Heal at low HP
+    if (bossName === 'Lucifer' && this.currentEnemy.currentHp < this.currentEnemy.maxHp * 0.4 && Math.random() < 0.2) {
+      const heal = 35;
+      this.currentEnemy.currentHp = Math.min(this.currentEnemy.maxHp, this.currentEnemy.currentHp + heal);
+      this.addLog('😈 Lucifer absorbs dark energy!', 'heal');
+      this.updateEnemyHP();
+    }
+    // The Ancient One - Cosmic Madness
+    if (bossName === 'The Ancient One' && Math.random() < 0.3) {
+      const madness = 16 + Math.floor(this.state.level / 3);
+      this.state.hp -= madness;
+      this.addLog('🌀 Cosmic Madness overwhelms you!', 'damage');
+      document.body.classList.add('shake');
+      setTimeout(() => document.body.classList.remove('shake'), 500);
+    }
+    // Baal - Corruption Aura
+    if (bossName === 'Baal, The Defiler' && Math.random() < 0.3) {
+      const corrupt = 10 + Math.floor(this.state.level / 2);
+      this.state.hp -= corrupt;
+      this.state.def = Math.max(0, this.state.def - 1);
+      this.addLog('☠️ Baal\'s corruption weakens your armor!', 'damage');
+      this.showFloatDmg('-1 DEF', '#9b59b6', 30, 60);
+    }
+    // Baal - Summon Minion (extra hit)
+    if (bossName === 'Baal, The Defiler' && Math.random() < 0.2) {
+      const minionDmg = 8 + Math.floor(this.state.level / 3);
+      this.state.hp -= minionDmg;
+      this.addLog('💀 A bone minion strikes from the shadows!', 'damage');
+      this.showFloatDmg(minionDmg, '#888', 70, 55);
+    }
+    // Leviathan - Tidal Wave
+    if (bossName === 'Leviathan' && Math.random() < 0.3) {
+      const wave = 18 + Math.floor(this.state.level / 2);
+      this.state.hp -= wave;
+      this.addLog('🌊 Leviathan unleashes a tidal wave!', 'damage');
+      this.showFloatDmg(wave, '#3498db', 50, 65);
+      document.body.classList.add('shake');
+      setTimeout(() => document.body.classList.remove('shake'), 600);
+    }
+    // Leviathan - Regeneration
+    if (bossName === 'Leviathan' && Math.random() < 0.25) {
+      const regen = 50;
+      this.currentEnemy.currentHp = Math.min(this.currentEnemy.maxHp, this.currentEnemy.currentHp + regen);
+      this.addLog('🌊 Leviathan regenerates in the deep waters!', 'heal');
+      this.updateEnemyHP();
+    }
+    // Metatron - Divine Judgment
+    if (bossName === 'Metatron' && Math.random() < 0.35) {
+      const judgment = 22 + Math.floor(this.state.level / 2);
+      this.state.hp -= judgment;
+      this.addLog('⚡ Metatron passes divine judgment!', 'damage');
+      this.showFloatDmg(judgment, '#ffd700', 50, 60);
+    }
+    // Metatron - Shield of Light
+    if (bossName === 'Metatron' && Math.random() < 0.2) {
+      this.currentEnemy.def += 2;
+      this.addLog('✨ Metatron raises a shield of pure light!', 'info');
+    }
+
+    // Dodge check
+    if (this.state.dodging) {
+      this.state.dodging = false;
+      if (Math.random() < 0.75) {
+        this.addLog(`${this.currentEnemy.name} attacks but you dodge!`, 'dodge');
+        if (this.state.dodgeCounter) {
+          const counterDmg = Math.floor(this.state.atk * 0.5);
+          this.addLog(`↩️ Counter! ${counterDmg} damage!`, 'damage');
+          this.showFloatDmg(counterDmg, '#3498db');
+          this.dealDamageToEnemy(counterDmg);
+        }
+        this.vibrate([10]);
+        this.updateHUD();
+        this.checkPlayerDeath();
+        return;
+      }
+      this.addLog(`${this.currentEnemy.name} predicted your dodge!`, 'damage');
+    }
+
+    // Normal attack
+    const dmg = Math.max(1, Math.floor(this.currentEnemy.atk * (0.8 + Math.random() * 0.4) - this.state.def * 0.6));
+    this.state.hp -= dmg;
+    this.state.combo = 0;
+    this.addLog(`${this.currentEnemy.name} hits you for ${dmg}!`, 'damage');
+    this.showFloatDmg(dmg, '#ff4444', 50, 70);
+    this.vibrate([80]);
+    this.playTone(120, 0.05);
+    document.body.classList.add('shake');
+    setTimeout(() => document.body.classList.remove('shake'), 300);
+
+    this.updateHUD();
+    this.checkPlayerDeath();
+  },
+
+  checkPlayerDeath() {
+    if (this.state.hp <= 0) {
+      this.state.hp = 0;
+      this.updateHUD();
+      this.battleActive = false;
+      setTimeout(() => this.showDeath(), 500);
+    }
+  },
+
+  enemyDefeated() {
+    if (this.victoryLock) return;
+    this.victoryLock = true;
+    this.battleActive = false;
+
+    this.$('enemy-sprite').classList.add('dead');
+    this.state.kills++;
+    this.state.faith++;
+    this.state.xp += (this.currentEnemy.xp || 0);
+    this.state.gold += (this.currentEnemy.gold || 0);
+
+    // Check if this was the region boss — advance region
+    const currentRegion = this.regions[Math.min(this.state.region, this.regions.length - 1)];
+    if (currentRegion && this.currentEnemy.name === currentRegion.boss.name) {
+      if (this.state.region < this.regions.length - 1) {
+        this.state.region++;
+        this.addLog(`🗺️ New region unlocked!`, 'info');
+      }
+    }
+
+    this.addLog(`${this.currentEnemy.name} defeated! +${this.currentEnemy.xp}XP +${this.currentEnemy.gold}🪙`, 'info');
+    this.vibrate([30, 50, 30, 50, 100]);
+
+    if (this.state.xp >= this.state.xpNeeded) {
+      this.pendingLevelUp = true;
+    }
+
+    // Loot roll (higher chance from bosses)
+    const isBoss = this.currentEnemy.title && this.currentEnemy.title.includes('BOSS');
+    const loot = this.rollLoot(isBoss);
+    this.updateHUD();
+
+    setTimeout(() => {
+      if (loot) {
+        this.showLootPopup(loot);
+      } else {
+        this.showVictory();
+      }
+    }, 800);
+  },
+
+  showVictory() {
+    this.$('victory-message').textContent = `${this.currentEnemy.name} has been vanquished!`;
+    this.$('loot-grid').innerHTML = `
+      <div class="loot-item"><div class="loot-icon">⭐</div><div class="loot-name">+${this.currentEnemy.xp} XP</div></div>
+      <div class="loot-item"><div class="loot-icon">🪙</div><div class="loot-name">+${this.currentEnemy.gold} Gold</div></div>
+    `;
+    this.saveGame();
+    this.showScreen('victory-screen');
+  },
+
+  showDeath() {
+    this.$('death-stats').innerHTML = `
+      Level reached: ${this.state.level}<br>
+      Enemies defeated: ${this.state.kills}<br>
+      Gold earned: ${this.state.gold}
+    `;
+    this.showScreen('death-screen');
+  },
+
+  levelUp() {
+    const s = this.state;
+    s.level++;
+    s.xp -= s.xpNeeded;
+    s.xpNeeded = Math.floor(s.xpNeeded * 1.5);
+    s.hp = s.maxHp;
+    this.pendingLevelUp = false;
+
+    const available = [...this.blessings].sort(() => Math.random() - 0.5).slice(0, 3);
+    const grid = this.$('blessing-grid');
+    grid.innerHTML = '';
+    available.forEach(b => {
+      const card = document.createElement('div');
+      card.className = 'blessing-card';
+      card.innerHTML = `<div class="blessing-name">${b.name}</div><div class="blessing-desc">${b.desc}</div>`;
+      card.onclick = () => {
+        b.apply(s);
+        s.blessings.push(b.name);
+        this.updateHUD();
+        this.saveGame();
+        this.showMap();
+      };
+      grid.appendChild(card);
+    });
+    this.showScreen('levelup-screen');
+  },
+
+  // ===== LOOT SYSTEM =====
+  rollLoot(isBoss = false) {
+    // Bosses always drop loot, regular enemies 45% chance
+    if (!isBoss && Math.random() > 0.45) return null;
+    const r = Math.random();
+    let rarity = 'common';
+    if (isBoss) {
+      // Bosses drop better loot
+      if (r > 0.85) rarity = 'legendary';
+      else if (r > 0.55) rarity = 'epic';
+      else rarity = 'rare';
+    } else {
+      if (r > 0.97) rarity = 'legendary';
+      else if (r > 0.85) rarity = 'epic';
+      else if (r > 0.55) rarity = 'rare';
+    }
+    const pool = this.lootTable.filter(x => x.rarity === rarity);
+    return pool[Math.floor(Math.random() * pool.length)];
+  },
+
+  showLootPopup(item) {
+    const popup = this.$('loot-popup');
+    this.$('loot-emoji').textContent = item.emoji;
+    this.$('loot-rarity').textContent = item.rarity.toUpperCase();
+    this.$('loot-rarity').className = 'loot-big-name rarity-' + item.rarity;
+    this.$('loot-name').textContent = item.name;
+    this.$('loot-stats').textContent = `+${item.atk} ATK   +${item.def} DEF`;
+    popup.classList.add('show');
+
+    const equipBtn = this.$('loot-equip-btn');
+    const skipBtn = this.$('loot-skip-btn');
+
+    const cleanup = () => {
+      popup.classList.remove('show');
+      equipBtn.onclick = null;
+      skipBtn.onclick = null;
+      this.showVictory();
+    };
+
+    equipBtn.onclick = () => {
+      this.state.atk += item.atk;
+      this.state.def += item.def;
+      this.state.gear.push(item);
+      this.addLog(`⚔️ Equipped ${item.name}`, 'heal');
+      this.updateHUD();
+      this.saveGame();
+      cleanup();
+    };
+    skipBtn.onclick = cleanup;
+  },
+
+  // ===== MAP SYSTEM =====
+  showMap() {
+    this.rotateWeather();
+
+    // Random event chance (20%)
+    if (Math.random() < 0.20) {
+      this.triggerRandomEvent();
+      return;
+    }
+    // Story scene chance (12%)
+    if (Math.random() < 0.12) {
+      this.showStoryScene();
+      return;
+    }
+
+    const region = this.regions[Math.min(this.state.region, this.regions.length - 1)];
+    this.$('region-title').textContent = region.name;
+    this.$('region-desc').textContent = region.desc;
+
+    const list = this.$('encounter-list');
+    list.innerHTML = '';
+
+    // Quest panel
+    const quest = document.createElement('div');
+    quest.className = 'quest-panel';
+    quest.innerHTML = `<div style="font-size:15px;font-weight:700;">📜 Current Mission</div>
+      <div style="font-size:12px;color:#bbb;margin-top:6px;">Defeat enemies to cleanse the region. Kills: ${this.state.kills}</div>`;
+    list.appendChild(quest);
+
+    // Generate encounters
+    const numEncounters = 3 + Math.floor(Math.random() * 2);
+    const encounters = [];
+    for (let i = 0; i < numEncounters; i++) {
+      const enemy = region.enemies[Math.floor(Math.random() * region.enemies.length)];
+      encounters.push({ type: 'battle', enemy });
+    }
+    // Rest stop in middle
+    encounters.splice(Math.floor(encounters.length / 2), 0, { type: 'rest' });
+    // Boss at end
+    encounters.push({ type: 'boss', enemy: region.boss });
+
+    encounters.forEach((enc, i) => {
+      const card = document.createElement('div');
+      card.className = 'encounter-card';
+      card.style.animationDelay = (i * 0.08) + 's';
+
+      if (enc.type === 'rest') {
+        card.innerHTML = `<div class="encounter-icon">⛺</div><div class="encounter-info"><div class="encounter-name">Safe Haven</div><div class="encounter-detail">Rest and recover</div><div class="encounter-reward">Heal & Shop</div></div>`;
+        card.onclick = () => this.showRest();
+      } else {
+        const e = enc.enemy;
+        card.innerHTML = `<div class="encounter-icon">${e.sprite}</div><div class="encounter-info"><div class="encounter-name">${e.name}</div><div class="encounter-detail">${e.title}</div><div class="encounter-reward">+${e.xp}XP +${e.gold}🪙</div></div>`;
+        card.onclick = () => this.startBattle(e);
+      }
+      list.appendChild(card);
+    });
+
+    // Endgame panel if enough kills
+    if (this.state.kills >= 15) this.injectEndgamePanel(list);
+
+    this.updateHUD();
+    this.showScreen('map-screen');
+  },
+
+  triggerRandomEvent() {
+    const ev = this.randomEvents[Math.floor(Math.random() * this.randomEvents.length)];
+    this.$('region-title').textContent = ev.title;
+    this.$('region-desc').textContent = 'Random Event';
+    const list = this.$('encounter-list');
+    list.innerHTML = `<div class="story-box">
+      <div style="font-size:14px;color:#ddd;line-height:1.6;">${ev.text}</div>
+      <button class="btn-primary" style="margin-top:14px;width:100%;" id="event-continue">Continue</button>
+    </div>`;
+    this.showScreen('map-screen');
+    setTimeout(() => {
+      const btn = this.$('event-continue');
+      if (btn) btn.onclick = () => { ev.apply(this.state); this.updateHUD(); this.saveGame(); this.showMap(); };
+    }, 50);
+  },
+
+  showStoryScene() {
+    const s = this.storyScenes[Math.floor(Math.random() * this.storyScenes.length)];
+    this.$('region-title').textContent = s.title;
+    this.$('region-desc').textContent = 'Story Event';
+    const list = this.$('encounter-list');
+    list.innerHTML = `<div class="story-box">
+      <div style="font-size:15px;font-weight:700;margin-bottom:8px;">${s.title}</div>
+      <div style="font-size:13px;color:#ccc;line-height:1.7;">${s.text}</div>
+      <button class="btn-primary" style="width:100%;margin-top:14px;" id="story-continue">Continue Journey</button>
+    </div>`;
+    this.showScreen('map-screen');
+    setTimeout(() => {
+      const btn = this.$('story-continue');
+      if (btn) btn.onclick = () => { this.state.xp += 12; this.state.gold += 8; this.updateHUD(); this.saveGame(); this.showMap(); };
+    }, 50);
+  },
+
+  injectEndgamePanel(list) {
+    const panel = document.createElement('div');
+    panel.className = 'endgame-panel portal-glow';
+    panel.innerHTML = `
+      <div style="font-size:18px;font-weight:800;color:#d6a8ff;">🌌 Celestial Ascension</div>
+      <div style="font-size:12px;color:#ccc;margin-top:8px;">Ascension: ${this.state.ascension} | Endless Tier: ${this.state.endlessTier} | Wins: ${this.state.endlessWins}</div>
+      <div style="margin-top:12px;display:flex;flex-direction:column;gap:8px;">
+        <button class="rest-btn" id="btn-endless">♾️ Enter Endless Realm (Tier ${this.state.endlessTier})</button>
+        <button class="rest-btn" id="btn-boss-rush">👑 Boss Rush Arena</button>
+        <button class="rest-btn" id="btn-ascend">✨ Ascend Character</button>
+      </div>`;
+    list.appendChild(panel);
+    setTimeout(() => {
+      const endless = this.$('btn-endless');
+      const ascend = this.$('btn-ascend');
+      const bossRush = this.$('btn-boss-rush');
+      if (endless) endless.onclick = () => this.startEndlessMode();
+      if (ascend) ascend.onclick = () => this.ascendCharacter();
+      if (bossRush) bossRush.onclick = () => this.showBossRush();
+    }, 50);
+  },
+
+  showBossRush() {
+    this.$('region-title').textContent = '👑 Boss Rush Arena';
+    this.$('region-desc').textContent = 'Challenge any boss you have encountered.';
+    const list = this.$('encounter-list');
+    list.innerHTML = '';
+
+    const allBosses = this.regions.map(r => r.boss);
+    allBosses.forEach((boss, i) => {
+      const card = document.createElement('div');
+      card.className = 'encounter-card';
+      card.style.animationDelay = (i * 0.08) + 's';
+      card.innerHTML = `<div class="encounter-icon">${boss.sprite}</div>
+        <div class="encounter-info"><div class="encounter-name">${boss.name}</div><div class="encounter-detail">${boss.title}</div><div class="encounter-reward">HP: ${boss.hp} | ATK: ${boss.atk} | +${boss.xp}XP</div></div>`;
+      card.onclick = () => this.startBattle(boss);
+      list.appendChild(card);
+    });
+
+    const back = document.createElement('div');
+    back.className = 'encounter-card';
+    back.innerHTML = '<div class="encounter-icon">↩️</div><div class="encounter-info"><div class="encounter-name">Back to Map</div></div>';
+    back.onclick = () => this.showMap();
+    list.appendChild(back);
+    this.showScreen('map-screen');
+  },
+
+  startEndlessMode() {
+    if (this.state.endlessTier > 10) {
+      this.showTrueEnding();
+      return;
+    }
+    const t = this.state.endlessTier;
+    const endlessBossPool = [
+      { name: `Void Emperor ${t}`, sprite: '🌀', title: '∞ Endless Entity' },
+      { name: `Chaos Titan ${t}`, sprite: '💀', title: '∞ Primordial Destroyer' },
+      { name: `Entropy Wyrm ${t}`, sprite: '🐲', title: '∞ Reality Eater' },
+      { name: `Null Archon ${t}`, sprite: '👁️', title: '∞ Void Sovereign' },
+      { name: `Oblivion Knight ${t}`, sprite: '⚔️', title: '∞ Death Incarnate' },
+    ];
+    const template = endlessBossPool[Math.floor(Math.random() * endlessBossPool.length)];
+    const boss = {
+      ...template,
+      hp: 220 + t * 55, atk: 18 + t * 4, def: 6 + Math.floor(t * 0.8),
+      xp: 100 + t * 25, gold: 70 + t * 20
+    };
+    this.state.endlessTier++;
+    this.state.endlessWins++;
+    this.saveGame();
+    this.startBattle(boss);
+  },
+
+  ascendCharacter() {
+    const s = this.state;
+    s.ascension++;
+    s.level = 1; s.xp = 0; s.xpNeeded = 30;
+    s.maxHp += 25; s.hp = s.maxHp;
+    s.atk += 4; s.def += 3;
+    s.skillDmgMult += 0.5; s.faith += 50;
+    this.saveGame();
+    this.updateHUD();
+    this.showMap();
+  },
+
+  showTrueEnding() {
+    this.$('region-title').textContent = '🌌 The Final Dimension';
+    this.$('region-desc').textContent = '';
+    const list = this.$('encounter-list');
+    list.innerHTML = `<div class="story-box portal-glow">
+      <div style="font-size:22px;font-weight:800;color:#d6a8ff;">✨ TRUE ENDING</div>
+      <div style="margin-top:14px;font-size:13px;color:#ddd;line-height:1.8;">
+        After defeating countless Void Emperors, the final dimension breaks apart.
+        The corruption fades. The stars shine once again. Your mission is complete.
+      </div>
+      <div style="margin-top:16px;font-size:12px;color:#aaa;">
+        Endless Victories: ${this.state.endlessWins}<br>Ascension: ${this.state.ascension}<br>Faith: ${this.state.faith}
+      </div>
+      <button class="btn-primary" id="btn-new-cycle" style="width:100%;margin-top:18px;">🔁 Begin New Cycle+</button>
+    </div>`;
+    this.showScreen('map-screen');
+    setTimeout(() => {
+      const btn = this.$('btn-new-cycle');
+      if (btn) btn.onclick = () => {
+        this.state.endlessTier = 1;
+        this.state.maxHp += 15; this.state.atk += 3; this.state.def += 2;
+        this.state.faith += 200;
+        this.saveGame(); this.showMap();
+      };
+    }, 50);
+  },
+
+  // ===== REST & SHOP =====
+  showRest() { this.showScreen('rest-screen'); },
+
+  showShop() {
+    const tier = Math.min(this.state.region + 1, 4);
+    const items = [
+      { name: '❤️ Health Potion', desc: 'Restore 50 HP', cost: 15, apply: (s) => { s.hp = Math.min(s.maxHp, s.hp + 50); }},
+      { name: '❤️ Greater Potion', desc: 'Restore 120 HP', cost: 35, apply: (s) => { s.hp = Math.min(s.maxHp, s.hp + 120); }},
+      { name: '⚔️ Whetstone', desc: '+2 ATK permanently', cost: 25 * tier, apply: (s) => { s.atk += 2; }},
+      { name: '🛡️ Iron Plate', desc: '+2 DEF permanently', cost: 25 * tier, apply: (s) => { s.def += 2; }},
+      { name: '❤️ Life Crystal', desc: '+20 Max HP', cost: 40 * tier, apply: (s) => { s.maxHp += 20; s.hp += 20; }},
+      { name: '🌀 Skill Tome', desc: '+0.3 Skill multiplier', cost: 50 * tier, apply: (s) => { s.skillDmgMult += 0.3; }},
+      { name: '🙏 Prayer Scroll', desc: '+1 Heal charge', cost: 30 * tier, apply: (s) => { s.maxHealCharges += 1; s.healCharges = s.maxHealCharges; }},
+      { name: '⚡ Elixir of Power', desc: '+3 ATK, +2 DEF', cost: 60 * tier, apply: (s) => { s.atk += 3; s.def += 2; }},
+    ];
+    const list = this.$('encounter-list');
+    list.innerHTML = '<div style="font-size:20px;font-weight:700;margin-bottom:12px;">🏪 Merchant</div>';
+    items.forEach(item => {
+      const card = document.createElement('div');
+      card.className = 'encounter-card';
+      const canAfford = this.state.gold >= item.cost;
+      card.style.opacity = canAfford ? '1' : '0.5';
+      card.innerHTML = `<div class="encounter-icon" style="font-size:28px;">${item.name.split(' ')[0]}</div>
+        <div class="encounter-info"><div class="encounter-name">${item.name}</div><div class="encounter-detail">${item.desc}</div><div class="encounter-reward">🪙 ${item.cost} gold</div></div>`;
+      if (canAfford) {
+        card.onclick = () => { this.state.gold -= item.cost; item.apply(this.state); this.updateHUD(); this.saveGame(); this.showShop(); };
+      }
+      list.appendChild(card);
+    });
+    const back = document.createElement('div');
+    back.className = 'encounter-card';
+    back.innerHTML = '<div class="encounter-icon">↩️</div><div class="encounter-info"><div class="encounter-name">Back</div></div>';
+    back.onclick = () => this.showRest();
+    list.appendChild(back);
+    this.showScreen('map-screen');
+  },
+
+  // ===== INVENTORY =====
+  renderInventory() {
+    const s = this.state;
+    let html = `
+      <div class="inventory-item"><strong>⭐ Class:</strong> ${s.className || 'Unknown'}</div>
+      <div class="inventory-item"><strong>⭐ Level:</strong> ${s.level} | <strong>✨ Faith:</strong> ${s.faith}</div>
+      <div class="inventory-item"><strong>🪙 Gold:</strong> ${s.gold}</div>
+      <div class="inventory-item"><strong>🧿 Relics:</strong><br>${s.relics.length ? s.relics.join('<br>') : 'None yet'}</div>
+      <div class="inventory-item"><strong>🙏 Blessings:</strong><br>${s.blessings.length ? s.blessings.join('<br>') : 'None yet'}</div>
+    `;
+    if (s.gear.length) {
+      html += '<div class="inventory-item"><strong>⚔️ Equipped Gear:</strong>';
+      s.gear.forEach(g => {
+        html += `<div style="margin-top:6px;"><span class="rarity-${g.rarity}">${g.emoji} ${g.name}</span> <span style="font-size:11px;color:#4ade80;">+${g.atk} ATK / +${g.def} DEF</span></div>`;
+      });
+      html += '</div>';
+    }
+    this.$('inventory-content').innerHTML = html;
+  },
+
+  // ===== EVENT BINDING =====
+  bindEvents() {
+    // Title
+    this.$('btn-start').onclick = () => this.showScreen('class-screen');
+    this.$('btn-continue').onclick = () => this.showMap();
+
+    // Class selection
+    document.querySelectorAll('.class-card').forEach(card => {
+      card.onclick = () => {
+        const c = card.dataset.class;
+        this.state = { ...this.defaultState };
+        if (c === 'missionary') {
+          Object.assign(this.state, { className: 'Missionary', maxHp: 115, hp: 115, maxHealCharges: 5, healCharges: 5 });
+        } else if (c === 'crusader') {
+          Object.assign(this.state, { className: 'Crusader', atk: 15, def: 6 });
+        } else if (c === 'prophet') {
+          Object.assign(this.state, { className: 'Prophet', skillDmgMult: 4, skillName: 'Divine Judgment' });
+        }
+        this.saveGame();
+        this.showMap();
+      };
+    });
+
+    // Battle actions
+    this.$('btn-strike').onclick = () => this.playerAttack();
+    this.$('btn-heal').onclick = () => this.playerHeal();
+    this.$('btn-dodge').onclick = () => this.playerDodge();
+    this.$('btn-skill').onclick = () => this.playerSkill();
+
+    // Victory
+    this.$('btn-continue-map').onclick = () => {
+      if (this.pendingLevelUp) this.levelUp();
+      else this.showMap();
+      this.saveGame();
+    };
+
+    // Death
+    this.$('btn-revive').onclick = () => {
+      this.state.hp = Math.floor(this.state.maxHp * 0.5);
+      this.state.gold = Math.floor(this.state.gold * 0.7);
+      this.updateHUD();
+      this.saveGame();
+      this.showMap();
+    };
+
+    // Rest
+    this.$('btn-rest-heal').onclick = () => {
+      this.state.hp = this.state.maxHp;
+      this.updateHUD();
+      this.saveGame();
+      this.showMap();
+    };
+    this.$('btn-rest-shop').onclick = () => this.showShop();
+    this.$('btn-rest-continue').onclick = () => this.showMap();
+
+    // Inventory
+    this.$('inventory-btn').onclick = () => {
+      this.renderInventory();
+      this.$('inventory-modal').classList.add('show');
+    };
+    this.$('close-inventory').onclick = () => {
+      this.$('inventory-modal').classList.remove('show');
+    };
+  }
+};
+
+// ===== START =====
+Game.init();
+</script>
+</body>
+</html>
